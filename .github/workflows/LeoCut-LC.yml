@@ -41,5 +41,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' src/LeoCut-LC/app/build.gradle)
-          gh release create "v$V" LeoCut-LC.apk --title "LeoCut-LC $V" --notes-file src/LeoCut-LC/NOTES.txt \
-            || gh release upload "v$V" LeoCut-LC.apk --clobber
+          # GitHub sometimes answers with a server error, so publishing is tried several times
+          for i in 1 2 3 4 5; do
+            gh release create "v$V" LeoCut-LC.apk --title "LeoCut-LC $V" --notes-file src/LeoCut-LC/NOTES.txt && exit 0
+            gh release upload "v$V" LeoCut-LC.apk --clobber && exit 0
+            sleep $((i * 30))
+          done
+          exit 1
