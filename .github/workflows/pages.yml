@@ -1,0 +1,39 @@
+name: Publish the iPhone web version
+
+on:
+  push:
+    paths: [LeoCut-LC.zip, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Take the web files out of the project
+        run: |
+          unzip -q LeoCut-LC.zip -d src
+          mv src/LeoCut-LC/app/src/main/assets/www site
+          cd site
+          python3 -c "import os,json; print(json.dumps(['./']+sorted(os.path.relpath(os.path.join(d,f),'.') for d,_,fs in os.walk('.') for f in fs if f not in ('sw.js','files.json'))))" > ../files.json
+          mv ../files.json .
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
